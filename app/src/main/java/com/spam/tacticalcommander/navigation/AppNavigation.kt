@@ -1,6 +1,9 @@
 package com.spam.tacticalcommander.navigation
 
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -10,6 +13,7 @@ import com.spam.tacticalcommander.screens.home.HomeScreen
 import com.spam.tacticalcommander.screens.koth.KingOfTheHillScreen
 import com.spam.tacticalcommander.screens.nfc.CaptureTheFlagScreen
 import com.spam.tacticalcommander.screens.nuclear.NuclearGameScreen
+import com.spam.tacticalcommander.viewmodel.NfcViewModel
 
 @Composable
 fun AppNavigation() {
@@ -42,7 +46,13 @@ fun AppNavigation() {
            KingOfTheHillScreen(navController)
         }
         composable("nfc_game") {
-            CaptureTheFlagScreen(navController)
+            val activity = LocalContext.current as ComponentActivity
+            val nfcViewModel: NfcViewModel = viewModel(activity)
+
+            CaptureTheFlagScreen(
+                navController = navController,
+                viewModel = nfcViewModel  // Pass explicitly
+            )
         }
 
         // 3. Future Game (Example)
