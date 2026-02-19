@@ -18,7 +18,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,203 +29,89 @@ import androidx.core.content.IntentCompat
 import androidx.navigation.compose.rememberNavController
 import com.spam.tacticalcommander.navigation.AppNavigation
 import com.spam.tacticalcommander.ui.theme.TacticalCommanderTheme
+import com.spam.tacticalcommander.utils.NfcUtils
 import com.spam.tacticalcommander.viewmodel.NfcViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
+    // 1. Initialize the Shared ViewModel
+    // This instance will live as long as the Activity and be passed down
     private val nfcViewModel: NfcViewModel by viewModels()
+
     private var nfcAdapter: NfcAdapter? = null
-
-    // Debugging state flow for on-screen feedback
-    companion object {
-        private val _activityDebugMessage = MutableStateFlow("Activity: Waiting for NFC intent...")
-        val activityDebugMessage = _activityDebugMessage.asStateFlow()
-    }
-
-    // Foreground dispatch components
-    private lateinit var pendingIntent: PendingIntent
-    private lateinit var intentFiltersArray: Array<IntentFilter>
-    private lateinit var techListsArray: Array<Array<String>>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Initialize NFC adapter
+        // Setup NFC Adapter
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
-
-        // Check if NFC is available
         if (nfcAdapter == null) {
-            Toast.makeText(this, "⚠️ NFC is not available on this device", Toast.LENGTH_LONG).show()
-            _activityDebugMessage.value = "ERROR: No NFC hardware detected"
-        } else if (nfcAdapter?.isEnabled == false) {
-            Toast.makeText(
-                this,
-                "⚠️ NFC is disabled. Please enable it in Settings",
-                Toast.LENGTH_LONG
-            ).show()
-            _activityDebugMessage.value = "WARNING: NFC is disabled"
-        } else {
-            _activityDebugMessage.value = "NFC is ready and enabled"
+            Toast.makeText(this, "NFC is not available on this device.", Toast.LENGTH_LONG).show()
         }
-
-        // Setup foreground dispatch system
-        setupForegroundDispatch()
 
         setContent {
-            TacticalCommanderTheme {
-                // Your navigation composable
-                AppNavigation()
+            enableEdgeToEdge()
+            MaterialTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+
+                    // 2. Pass the ViewModel to your Navigation
+                    AppNavigation(nfcViewModel = nfcViewModel)
+                }
             }
         }
-    }
-
-    /**
-     * Configure foreground dispatch to intercept NFC intents
-     */
-    private fun setupForegroundDispatch() {
-        // Create pending intent that will be used when NFC tag is discovered
-        val intent = Intent(this, javaClass).apply {
-            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-
-        pendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            intent,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                PendingIntent.FLAG_MUTABLE
-            } else {
-                0
-            }
-        )
-
-        // Create intent filters for different NFC discovery types
-        val ndefFilter = IntentFilter(NfcAdapter.ACTION_NDEF_DISCOVERED).apply {
-            try {
-                addDataType("*/*")
-            } catch (e: IntentFilter.MalformedMimeTypeException) {
-                _activityDebugMessage.value = "MIME type setup failed: ${e.message}"
-            }
-        }
-
-        val techFilter = IntentFilter(NfcAdapter.ACTION_TECH_DISCOVERED)
-        val tagFilter = IntentFilter(NfcAdapter.ACTION_TAG_DISCOVERED)
-
-        intentFiltersArray = arrayOf(ndefFilter, techFilter, tagFilter)
-
-        // Define the technologies we want to handle
-        techListsArray = arrayOf(
-            arrayOf(Ndef::class.java.name),
-            arrayOf(NdefFormatable::class.java.name)
-        )
     }
 
     override fun onResume() {
         super.onResume()
+        // 3. Enable Reader Mode when app is visible
+        // This gives this app priority over other apps when a tag is tapped
+        if (nfcAdapter != null && nfcAdapter!!.isEnabled) {
+            val options = Bundle()
+            // This flag helps "debounce" the read by preventing the system sound/vibration
+            // if you want to handle it yourself, or just standard reading.
+            val flags = NfcAdapter.FLAG_READER_NFC_A or
+                    NfcAdapter.FLAG_READER_NFC_B or
+                    NfcAdapter.FLAG_READER_NFC_F or
+                    NfcAdapter.FLAG_READER_NFC_V or
+                    NfcAdapter.FLAG_READER_NO_PLATFORM_SOUNDS
 
-        // Enable foreground dispatch when app is in foreground
-        nfcAdapter?.enableForegroundDispatch(
-            this,
-            pendingIntent,
-            intentFiltersArray,
-            techListsArray
-        )
-
-        _activityDebugMessage.value = "Foreground dispatch enabled - ready for tags"
+            nfcAdapter?.enableReaderMode(
+                this,
+                this, // ReaderCallback (calls onTagDiscovered below)
+                flags,
+                options
+            )
+        }
     }
 
     override fun onPause() {
         super.onPause()
-
-        // Disable foreground dispatch when app goes to background
-        nfcAdapter?.disableForegroundDispatch(this)
-
-        _activityDebugMessage.value = "Foreground dispatch disabled"
+        // 4. Disable Reader Mode to allow other apps to use NFC
+        nfcAdapter?.disableReaderMode(this)
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
+    // 5. Hardware Callback
+    // This runs on a background thread when a tag is found
+    override fun onTagDiscovered(tag: Tag?) {
+        tag?.let {
+            // 1. Check if we are in WRITE MODE
+            val dataToWrite = nfcViewModel.pendingWriteData
 
-        val action = intent.action
-        _activityDebugMessage.value = "Intent received!\nAction: $action"
-
-        // Check if this is an NFC intent
-        if (action == NfcAdapter.ACTION_NDEF_DISCOVERED ||
-            action == NfcAdapter.ACTION_TECH_DISCOVERED ||
-            action == NfcAdapter.ACTION_TAG_DISCOVERED
-        ) {
-
-            handleNfcIntent(intent)
-        } else {
-            _activityDebugMessage.value = "Non-NFC intent: $action"
-        }
-    }
-
-    /**
-     * Process NFC intent and extract Tag and NDEF data
-     */
-    private fun handleNfcIntent(intent: Intent) {
-        // Extract Tag object using IntentCompat for safe API handling
-        val tag = IntentCompat.getParcelableExtra(
-            intent,
-            NfcAdapter.EXTRA_TAG,
-            Tag::class.java
-        )
-
-        if (tag == null) {
-            _activityDebugMessage.value = "ERROR: Tag object is NULL"
-            Toast.makeText(this, "Failed to read NFC tag", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        // Extract NDEF messages (if any)
-        val ndefMessages: Array<NdefMessage>? =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableArrayExtra(
-                    NfcAdapter.EXTRA_NDEF_MESSAGES,
-                    NdefMessage::class.java
-                )
+            if (dataToWrite != null) {
+                // WRITE LOGIC
+                val success = NfcUtils.writeNdefMessage(it, dataToWrite)
+                nfcViewModel.onWriteFinished(success)
             } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableArrayExtra(NfcAdapter.EXTRA_NDEF_MESSAGES)
-                    ?.map { it as NdefMessage }
-                    ?.toTypedArray()
-            }
+                // READ LOGIC
+                // Try to read NDEF text (e.g., "RED_FLAG").
+                // If empty, fallback to ID (legacy).
+                val ndefContent = NfcUtils.readNdefMessage(it)
+                val finalContent = if (!ndefContent.isNullOrEmpty()) ndefContent else NfcUtils.toHexString(it.id)
 
-        val firstMessage = ndefMessages?.firstOrNull()
-
-        // Debug info
-        val tagId = tag.id.joinToString("") { "%02x".format(it) }
-        val hasNdef = firstMessage != null
-        val techList = tag.techList.joinToString(", ") { it.substringAfterLast('.') }
-
-        _activityDebugMessage.value = """
-            Tag detected!
-            ID: $tagId
-            Has NDEF: $hasNdef
-            Tech: $techList
-        """.trimIndent()
-
-        // Forward to ViewModel for processing
-        nfcViewModel.onTagDiscovered(tag, firstMessage)
-
-        // Provide haptic feedback
-        Toast.makeText(this, "NFC Tag Scanned", Toast.LENGTH_SHORT).show()
-    }
-
-    /**
-     * Optional: Handle deep links or sharing intents
-     */
-    private fun handleOtherIntent(intent: Intent) {
-        when (intent.action) {
-            Intent.ACTION_VIEW -> {
-                // Handle deep links if needed
-            }
-
-            Intent.ACTION_SEND -> {
-                // Handle shared content if needed
+                Log.d("NFC", "Detected: $finalContent")
+                nfcViewModel.onTagDiscovered(finalContent)
             }
         }
     }

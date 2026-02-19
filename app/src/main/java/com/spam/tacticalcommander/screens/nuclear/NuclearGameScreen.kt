@@ -101,7 +101,6 @@ fun NuclearGameScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .statusBarsPadding()
         ) {
             when (viewModel.gameState) {
                 NuclearGameState.SETTINGS -> NuclearSettingsScreen(viewModel)

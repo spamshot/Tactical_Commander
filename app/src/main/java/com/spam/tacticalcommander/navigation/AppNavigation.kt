@@ -11,12 +11,13 @@ import com.spam.tacticalcommander.screens.bomb.BombGameScreen
 import com.spam.tacticalcommander.screens.cyber.CyberWarfareScreen
 import com.spam.tacticalcommander.screens.home.HomeScreen
 import com.spam.tacticalcommander.screens.koth.KingOfTheHillScreen
-import com.spam.tacticalcommander.screens.nfc.CaptureTheFlagScreen
+import com.spam.tacticalcommander.screens.ctf.CaptureTheFlagScreen
+import com.spam.tacticalcommander.screens.nfcBomb.NfcBombScreen
 import com.spam.tacticalcommander.screens.nuclear.NuclearGameScreen
 import com.spam.tacticalcommander.viewmodel.NfcViewModel
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(nfcViewModel: NfcViewModel) {
     val navController = rememberNavController()
 
     NavHost(navController = navController, startDestination = "home") {
@@ -45,14 +46,13 @@ fun AppNavigation() {
         composable("koth_game") {
            KingOfTheHillScreen(navController)
         }
-        composable("nfc_game") {
-            val activity = LocalContext.current as ComponentActivity
-            val nfcViewModel: NfcViewModel = viewModel(activity)
-
-            CaptureTheFlagScreen(
-                navController = navController,
-                viewModel = nfcViewModel  // Pass explicitly
-            )
+        composable("ctf_game") {
+            // Pass the shared NFC VM, but let the screen create its own Game Logic VM
+            CaptureTheFlagScreen(navController, nfcViewModel)
+        }
+        composable("nfc_bomb") {
+            // Pass the shared NFC VM, but let the screen create its own Game Logic VM
+            NfcBombScreen(navController, nfcViewModel)
         }
 
         // 3. Future Game (Example)

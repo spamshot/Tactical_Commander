@@ -1,8 +1,10 @@
 package com.spam.tacticalcommander.screens.cyber
 
+import android.app.Activity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,14 +44,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.spam.tacticalcommander.model.ArrowDirection
@@ -72,6 +77,15 @@ fun CyberWarfareScreen(
             viewModel.tickTimer()
         }
     }
+    val view = LocalView.current
+    val darkTheme = isSystemInDarkTheme()
+
+    SideEffect {
+        val window = (view.context as Activity).window
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+        // true  = dark icons (for light/white backgrounds)
+        // false = light icons (for dark/black backgrounds)
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -81,8 +95,7 @@ fun CyberWarfareScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .statusBarsPadding()
-                .padding(16.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
 
             // Content Switcher
@@ -109,7 +122,9 @@ fun CyberWarfareScreen(
 @Composable
 fun TeamSelectionScreen(viewModel: CyberWarfareViewModel) {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize()
+//            .statusBarsPadding()
+        ,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("CYBER WARFARE", color = Color.Green, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
@@ -285,8 +300,8 @@ fun Stage1Uplink(viewModel: CyberWarfareViewModel) {
 @Composable
 fun Stage2Arrows(viewModel: CyberWarfareViewModel) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Text("DECRYPT SEQUENCE", color = Color.Red, fontWeight = FontWeight.Bold)
-        Text("${viewModel.timeLeft}s", color = Color.Red, fontSize = 30.sp)
+        Text("DECRYPT SEQUENCE", color = Color.Red, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Text("${viewModel.timeLeft}s", color = Color.Red, fontSize = 28.sp)
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -308,7 +323,7 @@ fun Stage2Arrows(viewModel: CyberWarfareViewModel) {
                     imageVector = icon,
                     contentDescription = null,
                     tint = if (isEntered) Color.Green else Color.Gray,
-                    modifier = Modifier.size(50.dp).padding(4.dp)
+                    modifier = Modifier.size(60.dp).padding(4.dp)
                 )
             }
         }
@@ -431,8 +446,6 @@ fun Stage4Hacking(viewModel: CyberWarfareViewModel) {
     }
 }
 
-
-// --- RESULT SCREEN ---
 // --- FINAL RESULT SCREEN ---
 @Composable
 fun FinalResultScreen(viewModel: CyberWarfareViewModel, navController: NavController) {
@@ -451,7 +464,7 @@ fun FinalResultScreen(viewModel: CyberWarfareViewModel, navController: NavContro
     }
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().statusBarsPadding(),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

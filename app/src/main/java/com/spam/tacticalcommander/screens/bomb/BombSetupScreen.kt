@@ -59,7 +59,8 @@ fun BombSetupScreen(viewModel: BombGameViewModel) {
             .statusBarsPadding()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // --- HEADER ---
         Text(
