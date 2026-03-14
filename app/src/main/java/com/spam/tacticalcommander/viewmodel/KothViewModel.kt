@@ -6,11 +6,18 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.spam.tacticalcommander.model.KothGameState
 import com.spam.tacticalcommander.model.KothSettings
 import com.spam.tacticalcommander.model.KothTeam
+import com.spam.tacticalcommander.utils.SoundManager
 
 class KothViewModel : ViewModel() {
+
+    //crashlytics
+    private val crashlytics = FirebaseCrashlytics.getInstance()
+
+
 
     // --- STATE ---
     var gameState by mutableStateOf(KothGameState.SETTINGS)
@@ -26,13 +33,22 @@ class KothViewModel : ViewModel() {
     // Internal tracker for sub-second scoring
     private var scoreAccumulatorMillis = 0L
 
+    private var lastWarningTime = -1L
+    private var isFirstTick = true
+    private var lastTickTime = -1L
+
+    private var isFirstTickXp = true
+
     // Helper: Double XP in last 90 seconds (90,000 ms)
     val isDoubleXp: Boolean
-        get() = timeLeftMillis <= 90000L && timeLeftMillis > 0L
+        get() = timeLeftMillis <= 60000L && timeLeftMillis > 0L
 
     // --- ACTIONS ---
 
     fun startGame() {
+
+        crashlytics.setCustomKey("game_mode", "koth")
+
         // Convert minutes to millis
         timeLeftMillis = settings.gameLengthMinutes * 60 * 1000L
         scoreAccumulatorMillis = 0L
@@ -49,16 +65,27 @@ class KothViewModel : ViewModel() {
             scoreAccumulatorMillis = 0L
             activeTeam = team
         }
+        if (activeTeam == KothTeam.RED) {
+            SoundManager.playRedhillCaptured()
+        } else if (activeTeam == KothTeam.BLUE) {
+            SoundManager.playBluehillCaptured()
+        }
     }
 
     fun stopCapping() {
         activeTeam = KothTeam.NONE
         scoreAccumulatorMillis = 0L
+        SoundManager.playKeypadClear()
     }
 
     // CHANGED: Tick logic accepts delta time
     fun tickTimer(deltaMillis: Long) {
         if (gameState != KothGameState.PLAYING) return
+
+        if (isDoubleXp && isFirstTickXp) {
+            SoundManager.playDoubleXp()
+            isFirstTickXp = false
+        }
 
         if (timeLeftMillis > 0) {
             // 1. Decrement Game Timer
@@ -83,7 +110,30 @@ class KothViewModel : ViewModel() {
                 }
             }
 
+            // ✅ Play timer tick: immediately on first tick, then every 2 seconds
+            val secondsRemaining = timeLeftMillis / 1000L
+
+            if (isFirstTick) {
+                // Play immediately when timer starts
+                SoundManager.playTimerTick()
+                lastTickTime = secondsRemaining
+                isFirstTick = false
+            } else if (lastTickTime - secondsRemaining >= 2) {
+                // Play every 2 seconds after the first tick
+                SoundManager.playTimerTick()
+                lastTickTime = secondsRemaining
+            }
+
+            // ✅ Play warning sound when < 10 seconds (once)
+            if (secondsRemaining <= 10 && secondsRemaining != lastWarningTime && secondsRemaining > 0) {
+                SoundManager.playTimerWarning()
+                lastWarningTime = secondsRemaining
+            }
+
+
+
             if (timeLeftMillis == 0L) {
+                SoundManager.playGameWon() // using as game over sound
                 gameState = KothGameState.FINISHED
             }
         }

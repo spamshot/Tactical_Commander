@@ -1,7 +1,6 @@
 package com.spam.tacticalcommander.viewmodel
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -9,8 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.crashlytics.FirebaseCrashlytics
+import com.spam.tacticalcommander.utils.SoundManager
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
@@ -24,6 +24,10 @@ data class CtfSettings(
 )
 
 class CaptureTheFlagViewModel : ViewModel() {
+
+
+    // Crashlytics
+    private val crashlytics = FirebaseCrashlytics.getInstance()
 
     // --- STATE ---
     var gameState by mutableStateOf(CtfGameState.SETTINGS)
@@ -41,6 +45,10 @@ class CaptureTheFlagViewModel : ViewModel() {
     var blueScore by mutableIntStateOf(0)
     var redScore by mutableIntStateOf(0)
 
+    // ✅ Session Win Tracking
+    var blueSessionWins by mutableIntStateOf(0)
+    var redSessionWins by mutableIntStateOf(0)
+
     // NEW: Independent Team Cooldowns
     var blueCooldownMillis by mutableLongStateOf(0L)
     var redCooldownMillis by mutableLongStateOf(0L)
@@ -51,6 +59,12 @@ class CaptureTheFlagViewModel : ViewModel() {
 
     // Hardware Debounce (Short delay to prevent double-reads on the exact same tap)
     private var isHardwareDebounce by mutableStateOf(false)
+
+    // Track last time for warning sound (prevent spam)
+    private var lastWarningTime = -1L
+    private var isFirstTick = true
+    private var lastTickTime = -1L
+
 
     // --- ACTIONS ---
 
@@ -74,6 +88,9 @@ class CaptureTheFlagViewModel : ViewModel() {
     }
 
     fun startGame() {
+
+        crashlytics.setCustomKey("game_mode", "capture_the_flag")
+
         blueScore = 0
         redScore = 0
         blueCooldownMillis = 0L
@@ -85,6 +102,9 @@ class CaptureTheFlagViewModel : ViewModel() {
         timeLeftMillis = settings.gameTimeMinutes * 60 * 1000L
 
         gameState = CtfGameState.PLAYING
+
+        lastWarningTime = -1L
+        isFirstTick = true
     }
 
     fun resetGame() {
@@ -92,7 +112,8 @@ class CaptureTheFlagViewModel : ViewModel() {
     }
 
     fun resetSessionScores() {
-        // Optional logic
+        blueSessionWins = 0
+        redSessionWins = 0
     }
 
     // --- MAIN LOGIC ---
@@ -134,6 +155,8 @@ class CaptureTheFlagViewModel : ViewModel() {
             lastEventColor = Color.Blue
             pointScored = true
             scoringTeam = "BLUE"
+            // ✅ Play Blue team flag capture sound
+            SoundManager.playBluehillCaptured()
         }
         else if (flagType == "BLUE_FLAG") {
             // Red capturing Blue
@@ -149,6 +172,8 @@ class CaptureTheFlagViewModel : ViewModel() {
             lastEventColor = Color.Red
             pointScored = true
             scoringTeam = "RED"
+            // ✅ Play Red team flag capture sound
+            SoundManager.playRedhillCaptured()
         }
         else {
             lastEventMessage = "Unknown Tag: $rawTagContent"
@@ -182,8 +207,40 @@ class CaptureTheFlagViewModel : ViewModel() {
         // 1. Game Timer
         if (timeLeftMillis > 0) {
             timeLeftMillis = (timeLeftMillis - deltaMillis).coerceAtLeast(0L)
+
+            // ✅ Play timer tick: immediately on first tick, then every 2 seconds
+            val secondsRemaining = timeLeftMillis / 1000L
+
+            if (isFirstTick) {
+                // Play immediately when timer starts
+                SoundManager.playTimerTick()
+                lastTickTime = secondsRemaining
+                isFirstTick = false
+            } else if (lastTickTime - secondsRemaining >= 2) {
+                // Play every 2 seconds after the first tick
+                SoundManager.playTimerTick()
+                lastTickTime = secondsRemaining
+            }
+
+            // ✅ Play warning sound when < 10 seconds (once)
+            if (secondsRemaining <= 10 && secondsRemaining != lastWarningTime && secondsRemaining > 0) {
+                SoundManager.playTimerWarning()
+                lastWarningTime = secondsRemaining
+            }
+
+
             if (timeLeftMillis == 0L) {
+                // ✅ Track session wins when game ends
+                if (blueScore > redScore) {
+                    blueSessionWins++
+                } else if (redScore > blueScore) {
+                    redSessionWins++
+                }
+                // If tie, no one gets a win
+
                 gameState = CtfGameState.FINISHED
+                // ✅ Play game over sound based on who won
+                playGameOverSound()
             }
         }
 
@@ -198,7 +255,21 @@ class CaptureTheFlagViewModel : ViewModel() {
 
     private fun checkWinCondition() {
         if (blueScore >= settings.pointsToWin || redScore >= settings.pointsToWin) {
+            // ✅ Track session wins when point goal is reached
+            if (blueScore >= settings.pointsToWin) {
+                blueSessionWins++
+            } else if (redScore >= settings.pointsToWin) {
+                redSessionWins++
+            }
+
             gameState = CtfGameState.FINISHED
+            // ✅ Play game over sound
+            playGameOverSound()
         }
+    }
+
+    private fun playGameOverSound() {
+            SoundManager.playGameWon()
+
     }
 }

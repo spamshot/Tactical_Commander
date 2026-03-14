@@ -1,38 +1,23 @@
 package com.spam.tacticalcommander
 
-import android.app.PendingIntent
-import android.content.Intent
-import android.content.IntentFilter
-import android.nfc.NdefMessage
 import android.nfc.NfcAdapter
 import android.nfc.Tag
-import android.nfc.tech.Ndef
-import android.nfc.tech.NdefFormatable
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.core.content.IntentCompat
-import androidx.navigation.compose.rememberNavController
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.spam.tacticalcommander.navigation.AppNavigation
-import com.spam.tacticalcommander.ui.theme.TacticalCommanderTheme
 import com.spam.tacticalcommander.utils.NfcUtils
+import com.spam.tacticalcommander.utils.SoundManager
 import com.spam.tacticalcommander.viewmodel.NfcViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+
 
 class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
@@ -44,6 +29,8 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(true)
 
         // Setup NFC Adapter
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
@@ -53,6 +40,7 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
         setContent {
             enableEdgeToEdge()
+            SoundManager.init(this)
             MaterialTheme {
                 Surface(color = MaterialTheme.colorScheme.background) {
 
@@ -65,6 +53,7 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
 
     override fun onResume() {
         super.onResume()
+        SoundManager.resumeAll()
         // 3. Enable Reader Mode when app is visible
         // This gives this app priority over other apps when a tag is tapped
         if (nfcAdapter != null && nfcAdapter!!.isEnabled) {
@@ -90,6 +79,7 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
         super.onPause()
         // 4. Disable Reader Mode to allow other apps to use NFC
         nfcAdapter?.disableReaderMode(this)
+        SoundManager.pauseAll()
     }
 
     // 5. Hardware Callback
@@ -114,5 +104,10 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
                 nfcViewModel.onTagDiscovered(finalContent)
             }
         }
+    }
+    override fun onDestroy() {
+        super.onDestroy()
+        // Release sound resources
+        SoundManager.release()
     }
 }

@@ -2,6 +2,7 @@ package com.spam.tacticalcommander.screens.cyber
 
 import android.app.Activity
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -24,12 +25,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -37,11 +40,15 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -51,7 +58,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -65,322 +75,363 @@ import com.spam.tacticalcommander.viewmodel.CyberWarfareViewModel
 import kotlinx.coroutines.delay
 
 // --- MAIN ROUTER ---
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun CyberWarfareScreen(
     navController: NavController,
     viewModel: CyberWarfareViewModel = viewModel()
 ) {
-    // Timer Loop
+    val view = LocalView.current
+
+    SideEffect {
+        val window = (view.context as Activity).window
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+    }
+
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000L)
             viewModel.tickTimer()
         }
     }
-    val view = LocalView.current
-    val darkTheme = isSystemInDarkTheme()
 
-    SideEffect {
-        val window = (view.context as Activity).window
-        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
-        // true  = dark icons (for light/white backgrounds)
-        // false = light icons (for dark/black backgrounds)
-    }
+    val activity = view.context as Activity
+    val windowSizeClass = calculateWindowSizeClass(activity)
+    val isCompact = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Compact
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = Color.Black
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                .padding(horizontal = if (isCompact) 16.dp else 40.dp, vertical = 8.dp)
         ) {
-
-            // Content Switcher
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                when (viewModel.stage) {
-                    CyberStage.TEAM_SELECTION -> TeamSelectionScreen(viewModel)
-                    CyberStage.UPLINK -> Stage1Uplink(viewModel)
-                    CyberStage.ARROWS -> Stage2Arrows(viewModel)
-                    CyberStage.COLORS -> Stage3Colors(viewModel)
-                    CyberStage.HACKING -> Stage4Hacking(viewModel)
-                    CyberStage.GAME_OVER -> {
-                        // If round fails, briefly show fail then go to selection
-                        // For now, we'll just redirect immediately in logic, or show a simple text
-                        // Let's assume the VM handles the redirect to selection on failure
-                    }
-                    CyberStage.FINISHED -> FinalResultScreen(viewModel, navController)
-                }
+            when (viewModel.stage) {
+                CyberStage.TEAM_SELECTION -> TeamSelectionScreen(viewModel, isCompact)
+                CyberStage.UPLINK -> Stage1Uplink(viewModel, isCompact)
+                CyberStage.ARROWS -> Stage2Arrows(viewModel, isCompact)
+                CyberStage.COLORS -> Stage3Colors(viewModel, isCompact)
+                CyberStage.HACKING -> Stage4Hacking(viewModel, isCompact)
+                CyberStage.GAME_OVER -> {}
+                CyberStage.FINISHED -> FinalResultScreen(viewModel, navController, isCompact)
             }
         }
     }
 }
 
-// --- NEW: TEAM SELECTION / SCOREBOARD ---
+// --- TEAM SELECTION ---
 @Composable
-fun TeamSelectionScreen(viewModel: CyberWarfareViewModel) {
+fun TeamSelectionScreen(viewModel: CyberWarfareViewModel, isCompact: Boolean) {
     Column(
-        modifier = Modifier.fillMaxSize()
-//            .statusBarsPadding()
-        ,
+        modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("CYBER WARFARE", color = Color.Green, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-        Text("SELECT TEAM TO HACK", color = Color.Gray)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            "CYBER WARFARE",
+            color = Color.Green,
+            style = if (isCompact) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text("SELECT TEAM TO HACK", color = Color.Gray, letterSpacing = 2.sp)
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
-        // --- TEAM BUTTONS ---
         Row(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // BLUE TEAM CARD
             TeamCard(
                 team = TeamColor.BLUE,
                 score = viewModel.blueTeamScore,
+                isCompact = isCompact,
                 modifier = Modifier.weight(1f)
-            ) {
-                viewModel.startRoundForTeam(TeamColor.BLUE)
-            }
+            ) { viewModel.startRoundForTeam(TeamColor.BLUE) }
 
-            // RED TEAM CARD
             TeamCard(
                 team = TeamColor.RED,
                 score = viewModel.redTeamScore,
+                isCompact = isCompact,
                 modifier = Modifier.weight(1f)
-            ) {
-                viewModel.startRoundForTeam(TeamColor.RED)
-            }
+            ) { viewModel.startRoundForTeam(TeamColor.RED) }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // --- END GAME BUTTON ---
         Button(
             onClick = { viewModel.endGame() },
             colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp)
+            border = BorderStroke(1.dp, Color.White),
+            modifier = Modifier.fillMaxWidth().height(if (isCompact) 60.dp else 72.dp),
+            shape = RoundedCornerShape(12.dp)
         ) {
-            Text("END GAME & DECLARE WINNER", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(
+                "END GAME & DECLARE WINNER",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = if (isCompact) 14.sp else 18.sp
+            )
         }
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }
 
 @Composable
-fun TeamCard(team: TeamColor, score: Long, modifier: Modifier, onClick: () -> Unit) {
+fun TeamCard(team: TeamColor, score: Long, isCompact: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxHeight(),
-        colors = CardDefaults.cardColors(containerColor = team.color.copy(alpha = 0.2f)),
-        border = androidx.compose.foundation.BorderStroke(4.dp, team.color)
+        colors = CardDefaults.cardColors(containerColor = team.color.copy(alpha = 0.15f)),
+        border = BorderStroke(3.dp, team.color),
+        shape = RoundedCornerShape(16.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(8.dp),
+            modifier = Modifier.fillMaxSize().padding(12.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(Icons.Default.Person, contentDescription = null, tint = team.color, modifier = Modifier.size(60.dp))
+            Icon(
+                Icons.Default.Person,
+                contentDescription = null,
+                tint = team.color,
+                modifier = Modifier.size(if (isCompact) 52.dp else 72.dp)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                team.title,
+                color = team.color,
+                style = if (isCompact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
             Spacer(modifier = Modifier.height(16.dp))
-            Text(team.title, color = team.color, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(24.dp))
-            Text("DATA UPLOADED", color = Color.White, fontSize = 12.sp)
-            Text("$score GB", color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(32.dp))
+            Text("DATA UPLOADED", color = Color.Gray, fontSize = 11.sp, letterSpacing = 1.sp)
+            Text(
+                "$score GB",
+                color = Color.White,
+                style = if (isCompact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace
+            )
+            Spacer(modifier = Modifier.height(20.dp))
             Button(
                 onClick = onClick,
-                colors = ButtonDefaults.buttonColors(containerColor = team.color)
+                colors = ButtonDefaults.buttonColors(containerColor = team.color),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text("START HACK")
+                Text("START HACK", fontWeight = FontWeight.Bold)
             }
         }
     }
 }
 
-// --- STAGE 1: UPLINK (UPDATED) ---
+// --- STAGE 1: UPLINK ---
 @Composable
-fun Stage1Uplink(viewModel: CyberWarfareViewModel) {
+fun Stage1Uplink(viewModel: CyberWarfareViewModel, isCompact: Boolean) {
     val progress by animateFloatAsState(
         targetValue = 1f - (viewModel.timeLeft / 20f),
         label = "uplink"
     )
+    val circleSize = if (isCompact) 200.dp else 260.dp
+
+    // ✅ Get team color for progress indicator
+    val teamColor = viewModel.currentActiveTeam?.color ?: Color.Green
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxSize()
     ) {
-
-        // --- TOP SECTION (Status) ---
         if (!viewModel.isUplinkActive) {
-            // STATE A: Waiting
-            Text("READY TO CONNECT", color = Color.Green, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "READY TO CONNECT",
+                color = Color.Green,
+                style = if (isCompact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                letterSpacing = 2.sp
+            )
             Spacer(modifier = Modifier.height(32.dp))
-
             Button(
                 onClick = { viewModel.activateUplink() },
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Green),
-                modifier = Modifier.size(200.dp),
+                modifier = Modifier.size(circleSize),
                 shape = CircleShape
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.PowerSettingsNew, contentDescription = null, tint = Color.Black, modifier = Modifier.size(50.dp))
-                    Text("INITIALIZE\nUPLINK", color = Color.Black, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Icon(Icons.Default.PowerSettingsNew, contentDescription = null,
+                        tint = Color.Black, modifier = Modifier.size(if (isCompact) 50.dp else 64.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("INITIALIZE\nUPLINK", color = Color.Black, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center, fontSize = if (isCompact) 14.sp else 16.sp)
                 }
             }
         } else {
-            // STATE B: Active
-            Text("ESTABLISHING UPLINK...", color = Color.Green, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "ESTABLISHING UPLINK...",
+                color = Color.Green,
+                style = if (isCompact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                letterSpacing = 2.sp
+            )
             Spacer(modifier = Modifier.height(32.dp))
-
             Box(contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.size(200.dp),
-                    strokeWidth = 12.dp,
-                    color = Color.Green,
-                    trackColor = Color.Green.copy(alpha = 0.2f)
+                    modifier = Modifier.size(circleSize),
+                    strokeWidth = if (isCompact) 12.dp else 16.dp,
+                    color = teamColor,  // ✅ Use team color instead of green
+                    trackColor = teamColor.copy(alpha = 0.2f)  // ✅ Team color for track too
                 )
-
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.Share, contentDescription = null, tint = Color.Green, modifier = Modifier.size(50.dp))
+                    Icon(Icons.Default.Share, contentDescription = null,
+                        tint = teamColor,  // ✅ Team color for icon
+                        modifier = Modifier.size(if (isCompact) 50.dp else 64.dp))
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("${viewModel.timeLeft}s", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text("${viewModel.timeLeft}s", color = Color.White,
+                        fontSize = if (isCompact) 24.sp else 32.sp, fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace)
                 }
             }
         }
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // --- BOTTOM SECTION (Defending Team) ---
-        Divider(color = if(viewModel.isUplinkActive) Color.Red.copy(alpha = 0.5f) else Color.Gray.copy(alpha = 0.3f))
+        HorizontalDivider(
+            color = if (viewModel.isUplinkActive) Color.Red.copy(alpha = 0.5f) else Color.Gray.copy(alpha = 0.3f)
+        )
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
             "DEFENSE CONTROLS",
-            color = if(viewModel.isUplinkActive) Color.Red else Color.Gray,
-            style = MaterialTheme.typography.labelSmall
+            color = if (viewModel.isUplinkActive) Color.Red else Color.Gray,
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = 2.sp
         )
         Spacer(modifier = Modifier.height(8.dp))
 
         Button(
             onClick = { viewModel.abortUplink() },
-            // DISABLE if uplink hasn't started yet
-            enabled = viewModel.isUplinkActive,
-
-            // COLORS: Red if active, Gray if disabled
+            enabled = true,  // ✅ Always enabled (was: viewModel.isUplinkActive)
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color.Red.copy(alpha = 0.2f),
                 contentColor = Color.Red,
                 disabledContainerColor = Color.DarkGray.copy(alpha = 0.2f),
                 disabledContentColor = Color.Gray
             ),
-            border = androidx.compose.foundation.BorderStroke(
-                2.dp,
-                if(viewModel.isUplinkActive) Color.Red else Color.Gray
-            ),
-            modifier = Modifier.fillMaxWidth().height(60.dp),
-            shape = RoundedCornerShape(8.dp)
+            border = BorderStroke(2.dp, Color.Red),  // ✅ Always red (was conditional)
+            modifier = Modifier.fillMaxWidth().height(if (isCompact) 60.dp else 72.dp),
+            shape = RoundedCornerShape(10.dp)
         ) {
             Icon(Icons.Default.Close, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("JAM SIGNAL (ABORT)", fontWeight = FontWeight.Bold)
+            Text(
+                // ✅ Change text based on uplink state
+                if (viewModel.isUplinkActive) "JAM SIGNAL (ABORT)" else "CANCEL",
+                fontWeight = FontWeight.Bold,
+                fontSize = if (isCompact) 14.sp else 18.sp
+            )
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
-
-// --- STAGE 2: ARROWS (Same as before) ---
+// --- STAGE 2: ARROWS ---
 @Composable
-fun Stage2Arrows(viewModel: CyberWarfareViewModel) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Text("DECRYPT SEQUENCE", color = Color.Red, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-        Text("${viewModel.timeLeft}s", color = Color.Red, fontSize = 28.sp)
+fun Stage2Arrows(viewModel: CyberWarfareViewModel, isCompact: Boolean) {
+    val buttonSize = if (isCompact) 80.dp else 100.dp
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text("DECRYPT SEQUENCE", color = Color.Red, fontWeight = FontWeight.Bold,
+            fontSize = if (isCompact) 20.sp else 26.sp, letterSpacing = 2.sp)
+        Text("${viewModel.timeLeft}s", color = Color.Red,
+            fontSize = if (isCompact) 28.sp else 36.sp, fontFamily = FontFamily.Monospace)
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Pattern Display
         Row(
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth()
         ) {
             viewModel.arrowSequence.forEachIndexed { index, arrow ->
                 val isEntered = index < viewModel.inputSequence.size
-                val icon = when(arrow) {
+                val icon = when (arrow) {
                     ArrowDirection.UP -> Icons.Default.KeyboardArrowUp
                     ArrowDirection.DOWN -> Icons.Default.KeyboardArrowDown
                     ArrowDirection.LEFT -> Icons.Default.KeyboardArrowLeft
                     ArrowDirection.RIGHT -> Icons.Default.KeyboardArrowRight
                 }
-
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = if (isEntered) Color.Green else Color.Gray,
-                    modifier = Modifier.size(60.dp).padding(4.dp)
+                    modifier = Modifier.size(if (isCompact) 60.dp else 72.dp).padding(4.dp)
                 )
             }
         }
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // Input Grid
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                ArrowButton(Icons.Default.KeyboardArrowUp) { viewModel.inputArrow(ArrowDirection.UP) }
+                ArrowButton(Icons.Default.KeyboardArrowUp, buttonSize) { viewModel.inputArrow(ArrowDirection.UP) }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                ArrowButton(Icons.Default.KeyboardArrowLeft) { viewModel.inputArrow(ArrowDirection.LEFT) }
-                ArrowButton(Icons.Default.KeyboardArrowDown) { viewModel.inputArrow(ArrowDirection.DOWN) }
-                ArrowButton(Icons.Default.KeyboardArrowRight) { viewModel.inputArrow(ArrowDirection.RIGHT) }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                ArrowButton(Icons.Default.KeyboardArrowLeft, buttonSize) { viewModel.inputArrow(ArrowDirection.LEFT) }
+                ArrowButton(Icons.Default.KeyboardArrowDown, buttonSize) { viewModel.inputArrow(ArrowDirection.DOWN) }
+                ArrowButton(Icons.Default.KeyboardArrowRight, buttonSize) { viewModel.inputArrow(ArrowDirection.RIGHT) }
             }
         }
     }
 }
 
 @Composable
-fun ArrowButton(icon: ImageVector, onClick: () -> Unit) {
+fun ArrowButton(icon: ImageVector, size: Dp, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         shape = CircleShape,
-        modifier = Modifier.size(80.dp),
+        modifier = Modifier.size(size),
         colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(40.dp), tint = Color.White)
+        Icon(icon, contentDescription = null,
+            modifier = Modifier.size(size * 0.5f), tint = Color.White)
     }
 }
 
-// --- STAGE 3: COLORS (Same as before) ---
+// --- STAGE 3: COLORS ---
 @Composable
-fun Stage3Colors(viewModel: CyberWarfareViewModel) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Text("BYPASS FIREWALL", color = Color.Cyan, fontWeight = FontWeight.Bold)
-        Text("${viewModel.timeLeft}s", color = Color.Cyan, fontSize = 30.sp)
+fun Stage3Colors(viewModel: CyberWarfareViewModel, isCompact: Boolean) {
+    val colorButtonSize = if (isCompact) 100.dp else 130.dp
+    val colorSquareSize = if (isCompact) 40.dp else 52.dp
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text("BYPASS FIREWALL", color = Color.Cyan, fontWeight = FontWeight.Bold,
+            fontSize = if (isCompact) 20.sp else 26.sp, letterSpacing = 2.sp)
+        Text("${viewModel.timeLeft}s", color = Color.Cyan,
+            fontSize = if (isCompact) 30.sp else 38.sp, fontFamily = FontFamily.Monospace)
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Pattern Display
         Row(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
             viewModel.colorSequence.forEachIndexed { index, colorEnum ->
                 val isEntered = index < viewModel.inputSequence.size
                 Box(
                     modifier = Modifier
                         .padding(4.dp)
-                        .size(40.dp)
+                        .size(colorSquareSize)
                         .background(
                             if (isEntered) colorEnum.color else Color.Gray.copy(alpha = 0.3f),
-                            RoundedCornerShape(4.dp)
+                            RoundedCornerShape(6.dp)
                         )
-                        .border(2.dp, colorEnum.color, RoundedCornerShape(4.dp))
+                        .border(2.dp, colorEnum.color, RoundedCornerShape(6.dp))
                 )
             }
         }
@@ -388,10 +439,8 @@ fun Stage3Colors(viewModel: CyberWarfareViewModel) {
         Spacer(modifier = Modifier.weight(1f))
 
         val colors = listOf(CyberColor.RED, CyberColor.BLUE, CyberColor.GREEN, CyberColor.YELLOW)
-        val rows = colors.chunked(2)
-
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            rows.forEach { row ->
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            colors.chunked(2).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
@@ -400,8 +449,8 @@ fun Stage3Colors(viewModel: CyberWarfareViewModel) {
                         Button(
                             onClick = { viewModel.inputColor(cyberColor) },
                             colors = ButtonDefaults.buttonColors(containerColor = cyberColor.color),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.size(100.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.size(colorButtonSize)
                         ) {}
                     }
                 }
@@ -410,9 +459,9 @@ fun Stage3Colors(viewModel: CyberWarfareViewModel) {
     }
 }
 
-// --- STAGE 4: HACKING (Counter logic fixed in VM/Launcher) ---
+// --- STAGE 4: HACKING ---
 @Composable
-fun Stage4Hacking(viewModel: CyberWarfareViewModel) {
+fun Stage4Hacking(viewModel: CyberWarfareViewModel, isCompact: Boolean) {
     val teamColor = viewModel.currentActiveTeam?.color ?: Color.Green
 
     Column(
@@ -420,87 +469,153 @@ fun Stage4Hacking(viewModel: CyberWarfareViewModel) {
         verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxSize()
     ) {
-        Text("SYSTEM BREACHED", color = teamColor, style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text("DATA STOLEN", color = Color.Gray)
+        Text(
+            "SYSTEM BREACHED",
+            color = teamColor,
+            style = if (isCompact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 2.sp
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text("DATA STOLEN", color = Color.Gray, letterSpacing = 2.sp)
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             "${viewModel.hackPoints} GB",
             color = teamColor,
-            fontSize = 80.sp,
+            fontSize = if (isCompact) 80.sp else 100.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+            fontFamily = FontFamily.Monospace
         )
 
-        Spacer(modifier = Modifier.height(50.dp))
+        Spacer(modifier = Modifier.height(48.dp))
 
         Button(
-            // ACTION: Bank points and go back to Scoreboard
             onClick = { viewModel.bankPointsAndReturn() },
             colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-            modifier = Modifier.fillMaxWidth().height(80.dp),
+            modifier = Modifier.fillMaxWidth().height(if (isCompact) 80.dp else 96.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
-            Text("STOP HACK", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text("STOP HACK",
+                fontSize = if (isCompact) 28.sp else 34.sp,
+                fontWeight = FontWeight.Bold)
         }
     }
 }
 
 // --- FINAL RESULT SCREEN ---
 @Composable
-fun FinalResultScreen(viewModel: CyberWarfareViewModel, navController: NavController) {
+fun FinalResultScreen(viewModel: CyberWarfareViewModel, navController: NavController, isCompact: Boolean) {
     val blueScore = viewModel.blueTeamScore
     val redScore = viewModel.redTeamScore
 
-    val winnerText = when {
-        blueScore > redScore -> "BLUE TEAM WINS!"
-        redScore > blueScore -> "RED TEAM WINS!"
-        else -> "DRAW!"
-    }
-    val winnerColor = when {
-        blueScore > redScore -> TeamColor.BLUE.color
-        redScore > blueScore -> TeamColor.RED.color
-        else -> Color.White
+    val blueWins = blueScore > redScore
+    val redWins = redScore > blueScore
+    val isDraw = !blueWins && !redWins
+
+    val bgColor = when {
+        blueWins -> TeamColor.BLUE.color
+        redWins -> TeamColor.RED.color
+        else -> Color.DarkGray
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(bgColor)
     ) {
-        Text(winnerText, color = winnerColor, fontSize = 40.sp, fontWeight = FontWeight.Bold)
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("BLUE", color = TeamColor.BLUE.color, fontWeight = FontWeight.Bold)
-                Text("$blueScore GB", color = Color.White, fontSize = 24.sp)
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("RED", color = TeamColor.RED.color, fontWeight = FontWeight.Bold)
-                Text("$redScore GB", color = Color.White, fontSize = 24.sp)
-            }
-        }
-
-        Spacer(modifier = Modifier.height(48.dp))
-
-        Button(
-            onClick = { viewModel.fullReset() },
-            colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray),
-            modifier = Modifier.fillMaxWidth().height(60.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = if (isCompact) 24.dp else 64.dp, vertical = 32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("PLAY AGAIN", color = Color.White)
-        }
+            Icon(
+                imageVector = if (isDraw) Icons.Default.Remove else Icons.Default.EmojiEvents,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.9f),
+                modifier = Modifier.size(if (isCompact) 72.dp else 96.dp)
+            )
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-        OutlinedButton(
-            onClick = { navController.popBackStack() },
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            modifier = Modifier.fillMaxWidth().height(60.dp)
-        ) {
-            Text("MAIN MENU")
+            Text(
+                text = when {
+                    blueWins -> "BLUE TEAM WINS!"
+                    redWins -> "RED TEAM WINS!"
+                    else -> "IT'S A DRAW!"
+                },
+                color = Color.White,
+                fontSize = if (isCompact) 36.sp else 48.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(40.dp))
+
+            // Score card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.15f)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("BLUE", color = Color.White.copy(alpha = 0.8f),
+                            style = MaterialTheme.typography.labelLarge, letterSpacing = 2.sp)
+                        Text(
+                            "$blueScore GB",
+                            color = Color.White,
+                            fontSize = if (isCompact) 36.sp else 48.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Text("—", color = Color.White.copy(alpha = 0.5f),
+                        style = MaterialTheme.typography.headlineLarge)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("RED", color = Color.White.copy(alpha = 0.8f),
+                            style = MaterialTheme.typography.labelLarge, letterSpacing = 2.sp)
+                        Text(
+                            "$redScore GB",
+                            color = Color.White,
+                            fontSize = if (isCompact) 36.sp else 48.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(48.dp))
+
+            Button(
+                onClick = { viewModel.fullReset() },
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                modifier = Modifier.fillMaxWidth().height(if (isCompact) 60.dp else 72.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("PLAY AGAIN", color = bgColor,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (isCompact) 18.sp else 22.sp)
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            OutlinedButton(
+                onClick = { navController.popBackStack() },
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                border = BorderStroke(2.dp, Color.White),
+                modifier = Modifier.fillMaxWidth().height(if (isCompact) 60.dp else 72.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("MAIN MENU", fontSize = if (isCompact) 18.sp else 22.sp)
+            }
         }
     }
 }

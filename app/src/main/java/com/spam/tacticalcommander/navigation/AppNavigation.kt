@@ -47,8 +47,13 @@ fun AppNavigation(nfcViewModel: NfcViewModel) {
            KingOfTheHillScreen(navController)
         }
         composable("ctf_game") {
-            // Pass the shared NFC VM, but let the screen create its own Game Logic VM
-            CaptureTheFlagScreen(navController, nfcViewModel)
+            val nfcViewModel: NfcViewModel = viewModel(
+                viewModelStoreOwner = LocalContext.current as ComponentActivity
+            )
+            CaptureTheFlagScreen(
+                navController = navController,
+                nfcViewModel = nfcViewModel
+            )
         }
         composable("nfc_bomb") {
             // Pass the shared NFC VM, but let the screen create its own Game Logic VM

@@ -1,8 +1,12 @@
 package com.spam.tacticalcommander.screens.bomb
 
+import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.spam.tacticalcommander.model.ArmingType
@@ -17,6 +21,13 @@ fun BombGameScreen(
     navController: NavController,
     viewModel: BombGameViewModel = viewModel()
 ) {
+    val view = LocalView.current
+
+    SideEffect {
+        val window = (view.context as Activity).window
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
+    }
+
     // --- OPTIMIZED GAME LOOP ---
     LaunchedEffect(viewModel.gameState) {
         val isRunning = viewModel.gameState == GameState.ARMED
