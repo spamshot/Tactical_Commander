@@ -7,25 +7,22 @@ plugins {
 
 android {
     namespace = "com.spam.tacticalcommander"
-    compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.spam.tacticalcommander"
         minSdk = 30
-        targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.1"
+        targetSdk = 37
+        versionCode = 9
+        versionName = "1.0.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -38,7 +35,6 @@ android {
     }
     buildFeatures {
         compose = true
-        dataBinding = true
     }
 }
 
@@ -64,13 +60,13 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
 
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.compose.material3:material3-window-size-class:1.4.0")
 
-    implementation(platform("com.google.firebase:firebase-bom:34.10.0"))
-    implementation("com.google.firebase:firebase-crashlytics")
+    implementation(platform("com.google.firebase:firebase-bom:35.0.0"))
+    implementation("com.google.firebase:firebase-crashlytics:21.0.0")
     implementation("com.google.firebase:firebase-analytics"){
         exclude(group = "com.google.android.gms", module = "play-services-ads-identifier")
     }
