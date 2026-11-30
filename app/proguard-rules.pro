@@ -12,13 +12,8 @@
 #   public *;
 #}
 
-# Preserve line number information for debugging stack traces (Crashlytics).
+# Preserve line number information for readable stack traces.
 -keepattributes SourceFile,LineNumberTable
 
 # Hide the original source file name.
 -renamesourcefileattribute SourceFile
-
-# The ads identifier dependency is deliberately excluded from firebase-analytics
-# (see build.gradle.kts); Firebase handles its absence at runtime.
--dontwarn com.google.android.gms.ads.identifier.AdvertisingIdClient
--dontwarn com.google.android.gms.ads.identifier.AdvertisingIdClient$Info

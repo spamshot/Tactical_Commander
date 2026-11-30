@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.spam.tacticalcommander.model.NuclearGameState
 import com.spam.tacticalcommander.model.NuclearSettings
 import com.spam.tacticalcommander.model.NuclearTeam
@@ -14,10 +13,6 @@ import com.spam.tacticalcommander.utils.SoundManager
 import kotlin.random.Random
 
 class NuclearViewModel : ViewModel() {
-
-    //crashlytics
-    private val crashlytics = FirebaseCrashlytics.getInstance()
-
 
     // --- STATE ---
     var gameState by mutableStateOf(NuclearGameState.SETTINGS)
@@ -52,8 +47,6 @@ class NuclearViewModel : ViewModel() {
     // --- ACTIONS ---
 
     fun startGame() {
-
-        crashlytics.setCustomKey("game_mode", "nuclear_bomb")
 
         blueAccessCode = (1..4).map { Random.nextInt(0, 10).toString() }.joinToString("")
         redAccessCode = (1..4).map { Random.nextInt(0, 10).toString() }.joinToString("")

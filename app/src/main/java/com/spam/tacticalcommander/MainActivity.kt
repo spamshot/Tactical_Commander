@@ -12,7 +12,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.spam.tacticalcommander.navigation.AppNavigation
 import com.spam.tacticalcommander.utils.NfcUtils
 import com.spam.tacticalcommander.utils.SoundManager
@@ -30,7 +29,6 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(true)
 
         // Setup NFC Adapter
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)

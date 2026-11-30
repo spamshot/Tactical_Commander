@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.spam.tacticalcommander.model.NfcBombGameState
 import com.spam.tacticalcommander.model.NfcBombSettings
 import com.spam.tacticalcommander.utils.SoundManager
@@ -19,10 +18,6 @@ import kotlin.random.Random
 
 
 class NfcBombViewModel : ViewModel() {
-
-    //crashlytics
-    private val crashlytics = FirebaseCrashlytics.getInstance()
-
 
     // --- STATE ---
     var gameState by mutableStateOf(NfcBombGameState.SETTINGS)
@@ -68,7 +63,6 @@ class NfcBombViewModel : ViewModel() {
     fun resetKitCount() { kitCreationCount = 0 }
 
     fun startGame() {
-        crashlytics.setCustomKey("game_mode", "nfc_bomb")
         regenerateCodes() // Generate initial codes
 
         inputCode = ""

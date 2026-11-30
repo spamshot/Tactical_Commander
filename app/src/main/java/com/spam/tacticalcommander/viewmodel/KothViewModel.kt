@@ -6,18 +6,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.spam.tacticalcommander.model.KothGameState
 import com.spam.tacticalcommander.model.KothSettings
 import com.spam.tacticalcommander.model.KothTeam
 import com.spam.tacticalcommander.utils.SoundManager
 
 class KothViewModel : ViewModel() {
-
-    //crashlytics
-    private val crashlytics = FirebaseCrashlytics.getInstance()
-
-
 
     // --- STATE ---
     var gameState by mutableStateOf(KothGameState.SETTINGS)
@@ -46,8 +40,6 @@ class KothViewModel : ViewModel() {
     // --- ACTIONS ---
 
     fun startGame() {
-
-        crashlytics.setCustomKey("game_mode", "koth")
 
         // Convert minutes to millis
         timeLeftMillis = settings.gameLengthMinutes * 60 * 1000L

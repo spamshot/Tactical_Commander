@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.spam.tacticalcommander.model.ArmingType
 import com.spam.tacticalcommander.model.BombSettings
 import com.spam.tacticalcommander.model.GameState
@@ -15,10 +14,6 @@ import com.spam.tacticalcommander.utils.SoundManager
 import kotlin.random.Random
 
 class BombGameViewModel : ViewModel() {
-
-    //crashlytics
-    private val crashlytics = FirebaseCrashlytics.getInstance()
-
 
     // --- State ---
     var gameState by mutableStateOf(GameState.SETUP)
@@ -43,8 +38,6 @@ class BombGameViewModel : ViewModel() {
     // --- Actions ---
 
     fun startGame() {
-
-        crashlytics.setCustomKey("game_mode", "bomb")
 
         // Generate Code
         correctCode = (1..settings.codeLength)

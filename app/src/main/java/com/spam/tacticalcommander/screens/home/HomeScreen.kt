@@ -68,7 +68,6 @@ import androidx.core.view.WindowCompat
 import androidx.navigation.NavController
 import com.spam.tacticalcommander.model.GameCardModel
 import androidx.core.net.toUri
-import com.google.firebase.BuildConfig
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable

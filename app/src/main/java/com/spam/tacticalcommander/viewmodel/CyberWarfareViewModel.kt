@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.spam.tacticalcommander.model.ArrowDirection
 import com.spam.tacticalcommander.model.CyberColor
 import com.spam.tacticalcommander.model.CyberStage
@@ -14,9 +13,6 @@ import com.spam.tacticalcommander.model.TeamColor
 import com.spam.tacticalcommander.utils.SoundManager
 
 class CyberWarfareViewModel : ViewModel() {
-
-    // Crashlytics
-    private val crashlytics = FirebaseCrashlytics.getInstance()
 
     var stage by mutableStateOf(CyberStage.TEAM_SELECTION)
     var timeLeft by mutableIntStateOf(20)
@@ -40,8 +36,6 @@ class CyberWarfareViewModel : ViewModel() {
         }
 
     fun startRoundForTeam(team: TeamColor) {
-        crashlytics.setCustomKey("game_mode", "cyber_warfare")
-
         currentActiveTeam = team
         if (team == TeamColor.BLUE) {
             SoundManager.playBlueTeam()

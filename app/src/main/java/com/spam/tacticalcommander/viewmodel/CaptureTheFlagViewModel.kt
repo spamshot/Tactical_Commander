@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.spam.tacticalcommander.utils.SoundManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -24,10 +23,6 @@ data class CtfSettings(
 )
 
 class CaptureTheFlagViewModel : ViewModel() {
-
-
-    // Crashlytics
-    private val crashlytics = FirebaseCrashlytics.getInstance()
 
     // --- STATE ---
     var gameState by mutableStateOf(CtfGameState.SETTINGS)
@@ -88,8 +83,6 @@ class CaptureTheFlagViewModel : ViewModel() {
     }
 
     fun startGame() {
-
-        crashlytics.setCustomKey("game_mode", "capture_the_flag")
 
         blueScore = 0
         redScore = 0
